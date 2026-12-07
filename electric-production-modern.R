@@ -229,8 +229,7 @@ for (i in seq_along(models)) {
 # Convert numeric columns
 metrics$MAD <- as.numeric(metrics$MAD)
 metrics$MSE <- as.numeric(metrics$MSE)
-metrics$MAPE <- as.nu
-
+metrics$MAPE <- as.numeric(metrics$MAPE)
 
 # Identify the optimal model by MSE
 best_model <- metrics[which.min(metrics$MSE), ]
