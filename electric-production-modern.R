@@ -230,3 +230,199 @@ for (i in seq_along(models)) {
 metrics$MAD <- as.numeric(metrics$MAD)
 metrics$MSE <- as.numeric(metrics$MSE)
 metrics$MAPE <- as.nu
+
+
+# Identify the optimal model by MSE
+best_model <- metrics[which.min(metrics$MSE), ]
+
+# Print summary paragraph
+cat("There were 4 suitable models {AR (2), MA (1), MA (2), ARIMA (2, 2, 1)}, ",
+    "we fitted these models and compared between them using the forecast errors.\n\n")
+
+cat("We find that", best_model$Model, 
+    "is the optimal model (has the smallest MSD and MSE).\n\n")
+
+# Print comparison table
+kable(metrics, caption = "Model Comparison Based on Forecast Errors")
+
+
+#####CLASSICAL APPROACH#########
+
+### Defining Time Series with Seasons (ex. 12 seasons for the monthly data)
+data.ts <- ts(data,frequency = 12,start =c(1985,1))
+
+### Find the model components for the decomposition method
+multiplicativeModel <- decompose(data.ts, type ="multiplicative" )
+multiplicativeModel
+plot(multiplicativeModel)
+
+
+### Extracting the trend fits and detrending the series
+multiplicativeModel$trend
+trend=multiplicativeModel$trend
+Detrended=data.ts/trend
+Detrended
+plot(Detrended,
+     main = "Detrended Time Series", 
+     ylab = "Detrended", xlab = "Time")
+
+### Extracting the seasonal factors and deseasonalized the series
+multiplicativeModel$seasonal
+seosonal=multiplicativeModel$seasonal
+Deseasonalized=data.ts / seasonal 
+Deseasonalized
+plot(deseasonalized,
+     main = "Deseasonalized Time Series", 
+     ylab = "Deseasonalized", xlab = "Time")
+
+
+### Measuring the trend by moving average
+ma(data.ts,12,centre = TRUE)
+
+#### Measuring Trend by Using Regression
+Time <- seq(1:length(data.ts))
+
+### Fitting linear trend model
+LinearResults=lm(Deseasonalized ~ Time)
+LinearResults
+summary(LinearResults)
+
+### Fitting quadratic trend model
+QuadraticResults=lm(Deseasonalized ~ Time + I(Time^2))
+QuadraticResults
+summary(QuadraticResults)
+
+### Fitting cubic trend model
+CubicResults=lm(Deseasonalized ~ Time + I(Time^2) + I(Time^3))
+CubicResults
+summary(CubicResults)
+
+### Comparing three models according to the accuracy measures
+MSELinear=sum(residuals(LinearResults) ^ 2) / LinearResults$df.residual
+#summary(LinearResults)$sigma ^ 2 # another way for MSE
+MADLinear <- mean(abs(residuals(LinearResults)))
+MAPELinear <- mean(abs(residuals(LinearResults) / fitted(LinearResults))) * 100
+
+MSELinear
+MADLinear
+MAPELinear
+
+MSEQuadratic=sum(residuals(QuadraticResults) ^ 2) / QuadraticResults$df.residual
+#summary(QuadraticResults)$sigma ^ 2 # another way for MSEc
+MADQuadratic <- mean(abs(residuals(QuadraticResults)))
+MAPEQuadratic <- mean(abs(residuals(QuadraticResults) / fitted(QuadraticResults))) * 100
+
+MSEQuadratic
+MADQuadratic
+MAPEQuadratic
+
+MSECubic=sum(residuals(CubicResults) ^ 2) / CubicResults$df.residual
+#summary(CubicResults)$sigma ^ 2 # another way for MSE
+MADCubic <- mean(abs(residuals(CubicResults)))
+MAPECubic <- mean(abs(residuals(CubicResults) / fitted(CubicResults))) * 100
+
+MSECubic
+MADCubic
+MAPECubic
+
+# Creating a summary table
+results_table <- data.frame(
+  Model = c("Linear", "Quadratic"),
+  MSE = c(MSELinear, MSEQuadratic),
+  MAD = c(MADLinear, MADQuadratic),
+  MAPE = c(MAPELinear, MAPEQuadratic)
+)
+
+# Displaying the table in a neat format
+library(knitr)
+kable(results_table, 
+      caption = "Model Comparison: MSE, MAD, and MAPE for best Trend Models")
+
+
+### Finding the Trend Fits of the Best Model
+Trend=predict.lm(QuadraticResults)
+plot(Trend,
+     main = "Trended Time Series", 
+     ylab = "Trended", xlab = "Time")
+
+DeTrended=Deseasonalized/Trend
+DeTrended
+plot(DeTrended,
+     main = "DeTrended Time Series", 
+     ylab = "DeTrended",xlab="Time")
+
+
+### Finding Forecasts Based on the Best Model
+t01 = data.frame(Time=length(Time)+1) # the desired time point 
+t_hat01=predict.lm(QuadraticResults,newdata = t01,interval = "predict")
+t_hat01
+Predicted_01=t_hat01*multiplicativeModel$seasonal[1]  #the 1st seasonal factor
+Predicted_01
+
+t02 = data.frame(Time=length(Time)+2) # the desired time point 
+t_hat02=predict.lm(QuadraticResults,newdata = t02,interval = "predict")
+t_hat02
+Predicted_02=t_hat02*multiplicativeModel$seasonal[2] #the 2nd seasonal factor
+Predicted_02
+
+#and so on for any desired time point 
+
+# 5. Forecasting Based on Regression Model
+BestModel <- QuadraticResults
+future_periods <- 12
+forecast_table <- data.frame(
+  Month = 1:future_periods,
+  Trend_Pred = numeric(future_periods),
+  Seasonal_Factor = numeric(future_periods),
+  Forecast = numeric(future_periods)
+)
+
+for (i in 1:future_periods) {
+  t_new <- data.frame(Time = length(Time) + i)
+  trend_pred <- predict(BestModel, newdata = t_new)[1]
+  seasonal_factor <- seasonal_factors[(i - 1) %% 12 + 1]
+  forecast_table[i, ] <- c(i, trend_pred, seasonal_factor, trend_pred * seasonal_factor)
+}
+forecast_table$MonthName <- factor(month.abb, levels = month.abb)
+kable(forecast_table, caption = "12-Month Forecast Based on Regression + Seasonal Factors")
+
+# Plot Forecast (Regression)
+ggplot(forecast_table, aes(x = MonthName, y = Forecast)) +
+  geom_line(color = "blue", size = 1.2, group = 1) +
+  geom_point(color = "darkblue", size = 2) +
+  labs(title = "Forecast Using Classical Regression Approach", x = "Month", y = "Forecast") +
+  theme_minimal()
+
+# 6. Forecasting Using Moving Average
+Trend_MA <- ma(data.ts, order = 12, centre = TRUE)
+last_trend_value <- as.numeric(tail(na.omit(Trend_MA), 1))
+
+ma_forecast_table <- data.frame(
+  Month = 1:12,
+  Trend = rep(last_trend_value, 12),
+  Seasonal_Factor = as.numeric(seasonal_factors[1:12]),
+  Forecast = last_trend_value * as.numeric(seasonal_factors[1:12])
+)
+ma_forecast_table$MonthName <- factor(month.abb, levels = month.abb)
+kable(ma_forecast_table, caption = "12-Month Forecast Using Moving Average Trend")
+
+# Plot Forecast (Moving Average)
+ggplot(ma_forecast_table, aes(x = MonthName, y = Forecast)) +
+  geom_line(color = "forestgreen", size = 1.2, group = 1) +
+  geom_point(color = "darkgreen", size = 2) +
+  labs(title = "Forecast Using Moving Average Trend", x = "Month", y = "Forecast") +
+  theme_minimal()
+
+# Manually calculate the trend forecast for the next time point
+last_time <- length(Time)      # This is the last time point in your dataset
+next_time <- last_time + 1   # Forecast for the next time point
+
+# Extract coefficients
+b0 <- coef(QuadraticResults)[1]
+b1 <- coef(QuadraticResults)[2]
+b2 <- coef(QuadraticResults)[3]
+
+# Compute trend for next_time 
+trend_hat <- b0 + (b1 * next_time) +(b2 * (next_time^2))
+
+trend_hat  # This is your manual trend prediction
