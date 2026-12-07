@@ -1,4 +1,4 @@
-![Electric production forecast](electric-banner.png)
+![Electric production forecast](electric-banner.jpg)
 
 # Electric Production: Seasonal Adjustment, Stationarity and an ARIMA Forecast
 
@@ -54,7 +54,7 @@ Open `electric-production-modern.R` in R or RStudio and install the packages lis
 ## Contents
 
 - `README.md`: this file.
-- `electric-banner.png`: the banner above; the figure inside it is the report's own forecast plot for ARIMA(2,2,1).
+- `electric-banner.jpg`: the banner above; the figure inside it is the report's own forecast plot for ARIMA(2,2,1).
 - `electric-production-report.pdf`: the full report, 36 pages, including an appendix of the R code.
 - `electric-production-modern.R`: the analysis script, modern and classical sections.
 
