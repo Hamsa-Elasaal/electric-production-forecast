@@ -4,6 +4,8 @@
 
 Can monthly US electric production be modelled well enough to forecast the next twenty years, and does a classical decomposition or an ARIMA model do it better?
 
+![Power lines and a control room](electric-hero.jpg)
+
 ## The question
 
 Monthly electric production rises over time and moves with the seasons. This project asks whether that series can be made stationary, what ARIMA order describes it, and what the fitted model says about production over the next twenty years. A classical multiplicative decomposition is fitted alongside it, and the two forecasts are compared on the same year.
@@ -54,6 +56,7 @@ Open `electric-production-modern.R` in R or RStudio and install the packages lis
 ## Contents
 
 - `README.md`: this file.
+- `electric-hero.jpg`: the illustration under the intro.
 - `electric-banner.jpg`: the banner above; the figure inside it is the report's own forecast plot for ARIMA(2,2,1).
 - `electric-production-report.pdf`: the full report, 36 pages, including an appendix of the R code.
 - `electric-production-modern.R`: the analysis script, modern and classical sections.
